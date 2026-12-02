@@ -136,7 +136,8 @@ def parse_expire_date(value):
 def collectInformation(file_path):
     try:
         # read_only=True 只读模式
-        wbChild = load_workbook(file_path, read_only=True)
+        # data_only=True：公式单元格直接读取 Excel 上次保存时算好的结果，而不是 "=SUM(...)" 这样的公式字符串
+        wbChild = load_workbook(file_path, read_only=True, data_only=True)
     except PermissionError:
         # Excel 正在保存文件的一瞬间会把文件短暂锁住，下一轮再检查
         print(f"文件被占用，本次统计跳过：{file_path}")
@@ -146,25 +147,61 @@ def collectInformation(file_path):
 
     today = date.today()
 
+    # ================= 统计用的计数器 =================
+    stallTotal = 0        # 摊位总数：摊号不为空的行
+    temporaryTotal = 0    # 临时摊贩：起租日和到期日是同一天
+    signedTotal = 0       # 已签合同：起租日和到期日不是同一天，且签约日不为空
+    unsignedTotal = 0     # 未签合同：起租日和到期日不是同一天，但签约日为空
+    vacantTotal = 0       # 空置可租：起租日和到期日都为空
+
     # iter_rows(values_only=True) 按行批量读取，返回“整行所有单元格的值”组成的元组
     # min_row=3 表示从第 3 行开始（前两行是表头）
     for row in wsChild.iter_rows(min_row=3, values_only=True):
+        print(row,'fffffffffffffffffffff')
         # 列号从 1 开始数，元组下标从 0 开始数，所以用列号取值时都要减 1
         area = row[columnNotNeedClear['基本区域'] - 1]
         stallNumber = row[columnNotNeedClear['摊号'] - 1]
         name = row[columnNeedClear['档主名'] - 1]
         id = row[columnNeedClear['档主身份证'] - 1]
         phone = row[columnNeedClear['档主联系电话'] - 1]
+        startDay = row[columnNeedClear['起租日'] - 1]
         expireDay = row[columnNeedClear['到期日'] - 1]
+        signDay = row[columnNeedClear['签约日'] - 1]
+
+        startDate = parse_expire_date(startDay)
+        expireDate = parse_expire_date(expireDay)
         if name and not id:
             print(f'基本区域：{area} 摊号：{stallNumber} 的 {name} 需要核实档主身份证')
 
         if name and not phone:
             print(f'基本区域：{area} 摊号：{stallNumber} 的 {name} 需要核实档主联系电话')
 
-        expireDate = parse_expire_date(expireDay)
+        
         if expireDate and (expireDate - today).days <= 15:
             print(f'基本区域：{area} 摊号：{stallNumber} 的 {name} 还剩15天合同到期')
+
+        if stallNumber is not None and str(stallNumber).strip() != "":
+            stallTotal += 1
+
+            if startDate is None and expireDate is None:
+                # 起租日和到期日都为空：空置可租
+                vacantTotal += 1
+            elif startDate == expireDate:
+                # 起租日和到期日是同一天：临时摊贩
+                temporaryTotal += 1
+            elif signDay is not None and str(signDay).strip() != "":
+                # 起租日和到期日不是同一天，并且签约日不为空：已签合同
+                signedTotal += 1
+            else:
+                # 起租日和到期日不是同一天，但签约日为空：未签合同
+                unsignedTotal += 1
+
+    print("========== 摊位统计结果 ==========")
+    print(f"摊位总数：{stallTotal}")
+    print(f"临时摊贩总数：{temporaryTotal}")
+    print(f"已签合同总数：{signedTotal}")
+    print(f"未签合同总数：{unsignedTotal}")
+    print(f"空置可租总数：{vacantTotal}")
 
     wbChild.close()
 
