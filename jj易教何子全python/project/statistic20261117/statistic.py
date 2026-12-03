@@ -133,8 +133,37 @@ def clear_file(file_path):
         if target:
             today = datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
             if target < today:
+
+                linkNote = wsChild.cell(row=rowIndexFrom1, column=columnNeedClear['连档说明']).value
+
+                # 当前行 columnNeedClear 列全部置 None
                 for k, v in columnNeedClear.items():
                     wsChild.cell(row=rowIndexFrom1, column=v).value=None
+
+                # ===== 连档处理 =====
+                # 如果当前行的“连档说明”列不为空，例如 'A003/A004'
+                if linkNote:
+                    # 以'/'分割连档说明，得到连档号列表 ['A003', 'A004']
+                    for linkNumber in str(linkNote).split('/'):
+                        linkNumber = linkNumber.strip()
+                        # 空的连档号（比如 'A003//A004' 或者末尾多写了一个'/'）直接跳过
+                        if not linkNumber:
+                            continue
+                        # 拿着连档号去其他数据行里匹配“摊号”列：
+                        #   1) 完全匹配：摊号 == 连档号
+                        #   2) 或者：摊号 == '主通道' + 连档号
+                        for matchedRowIndex in range(3, last_row + 1):
+                            # 跳过本行：连档号里可能包含本行自己的摊号（本行已经清空过了）
+                            if matchedRowIndex == rowIndexFrom1:
+                                continue
+                            stallNumberValue = wsChild.cell(row=matchedRowIndex, column=columnNotNeedClear['摊号']).value
+                            if stallNumberValue is None:
+                                continue
+                            stallNumberText = str(stallNumberValue).strip()
+                            if stallNumberText == linkNumber or stallNumberText == '主通道' + linkNumber:
+                                # 匹配到了对应的行：那一行的 columnNeedClear 列也全部置 None
+                                for clearColumnName, clearColumnIndex in columnNeedClear.items():
+                                    wsChild.cell(row=matchedRowIndex, column=clearColumnIndex).value = None
 
     collectInformation(file_path)
     wbChild.save(file_path)
