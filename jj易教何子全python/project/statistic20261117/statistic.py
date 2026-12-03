@@ -136,6 +136,7 @@ def clear_file(file_path):
                 for k, v in columnNeedClear.items():
                     wsChild.cell(row=rowIndexFrom1, column=v).value=None
 
+    collectInformation(file_path)
     wbChild.save(file_path)
     wbChild.close()
 
@@ -222,8 +223,6 @@ def collectInformation(file_path):
         else:
             for name in sumColumnNames:
                 totals[name] =totals[name]+ toNumber(row[columnAll[name] - 1])
-
-        print('当前行的值为:',row)
         
         area = row[columnNotNeedClear['基本区域'] - 1]
         stallNumber = row[columnNotNeedClear['摊号'] - 1]
@@ -272,6 +271,8 @@ def collectInformation(file_path):
     print(f"租金收款总和{totals['租金收款方式_合计']}")
     print(f"未交合计总和{totals['未交合计']}")
 
+    print('totals各项值：',totals)
+
     wbChild.close()
 
 def main():
@@ -283,7 +284,6 @@ def main():
 
     print(f"开始监听:{file_path}，按 Ctrl+C 退出")
 
-    collectInformation(file_path)
     last_sig = get_file_signature(file_path)
 
     while True:
