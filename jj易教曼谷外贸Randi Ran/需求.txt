@@ -3,6 +3,6 @@ ip
 Command + 空格，输入“终端”或 “Terminal”，回车
 （2）在终端输入 ifconfig
 
-codex
+codex：中国用户无法直接使用，需要是国外ip地址+国外ip手机号
 
 网站
