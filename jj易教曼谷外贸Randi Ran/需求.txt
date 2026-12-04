@@ -1,0 +1,8 @@
+ip
+（1）打开终端
+Command + 空格，输入“终端”或 “Terminal”，回车
+（2）在终端输入 ifconfig
+
+codex
+
+网站
